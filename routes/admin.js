@@ -138,6 +138,22 @@ router.get('/session', async (req, res) => {
   res.json({ authenticated: true, admin: admins.toPublic(admin) });
 });
 
+// Uploaded project media is public content; keep retrieval outside the admin-authenticated routes.
+router.get('/uploads/:id', async (req, res) => {
+  try {
+    const db = require('../lib/db');
+    const result = await db.query('SELECT content_type, file_data FROM app_uploads WHERE id=$1', [req.params.id]);
+    if (!result.rows.length) return res.status(404).end();
+    res.setHeader('Content-Type', result.rows[0].content_type);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    res.send(result.rows[0].file_data);
+  } catch (error) {
+    console.error('[admin] upload read failed', error);
+    res.status(500).end();
+  }
+});
+
 router.use(requireAdmin);
 
 router.get('/me', async (req, res) => {
@@ -382,11 +398,10 @@ router.delete('/journal/:id', requirePermission('journal'), async (req, res) => 
 // ============================================================ FILE UPLOAD ============================================================
 
 router.post('/upload',requirePermission('projects'),(req,res)=>{upload.single('file')(req,res,async err=>{if(err)return res.status(400).json({error:err.message});if(!req.file)return res.status(400).json({error:'No file uploaded.'});try{const id='img-'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);const db=require('../lib/db');await db.query('INSERT INTO app_uploads(id,content_type,file_data) VALUES($1,$2,$3)',[id,req.file.mimetype,req.file.buffer]);res.json({ok:true,url:'/api/admin/uploads/'+id});}catch(e){console.error('[admin] upload persistence failed',e);res.status(500).json({error:'Could not save uploaded image.'});}});});
-router.get('/uploads/:id',async(req,res)=>{try{const db=require('../lib/db');const result=await db.query('SELECT content_type,file_data FROM app_uploads WHERE id=$1',[req.params.id]);if(!result.rows.length)return res.status(404).end();res.setHeader('Content-Type',result.rows[0].content_type);res.setHeader('Cache-Control','public, max-age=31536000, immutable');res.send(result.rows[0].file_data);}catch(e){console.error('[admin] upload read failed',e);res.status(500).end();}});
 
 // ============================================================ SUBMISSIONS ============================================================
 
-router.get('/data/:type', async (req, res) => {
+router.get('/data/:type', requirePermission('submissions'), async (req, res) => {
   const store = SUBMISSION_STORES[req.params.type];
   if (!store) return res.status(404).json({ error: 'Unknown data type.' });
   const all = await store.readAll();
@@ -414,7 +429,7 @@ router.delete('/data/:type/:id', requirePermission('submissions'), async (req, r
   res.json({ ok: true });
 });
 
-router.get('/export/:type', async (req, res) => {
+router.get('/export/:type', requirePermission('submissions'), async (req, res) => {
   const store = SUBMISSION_STORES[req.params.type];
   if (!store) return res.status(404).json({ error: 'Unknown data type.' });
   const rows = await store.readAll();
@@ -503,7 +518,7 @@ function escapeNewsletterHtml(value) {
   return String(value || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-router.get('/newsletter/campaigns', async (req, res) => {
+router.get('/newsletter/campaigns', requirePermission('newsletter'), async (req, res) => {
   const campaigns = await newsletterCampaignsStore.readAll();
   res.json(campaigns.slice().reverse());
 });
