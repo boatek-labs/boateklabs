@@ -64,7 +64,7 @@ router.post('/project', async (req, res) => {
     return res.status(500).json({ error: 'Could not save your submission right now.' });
   }
 
-  sendMail({
+  await sendMail({
     subject: `New project inquiry from ${record.name} (${record.projectType})`,
     text: [
       `Name: ${record.name}`, `Email: ${record.email}`, `Project type: ${record.projectType}`,
@@ -91,7 +91,7 @@ router.post('/project', async (req, res) => {
 
   // Confirmation email back to the person who submitted, so both sides of this
   // exchange are designed, not just the internal notification.
-  sendMail({
+  await sendMail({
     to: record.email,
     subject: "We've got your project brief — Boatek Labs",
     text: `Hi ${record.name},\n\nThanks for reaching out about your ${record.projectType.toLowerCase()} project. We usually reply within a day.\n\n— Boatek Labs`,
@@ -143,7 +143,7 @@ router.post('/careers', async (req, res) => {
     return res.status(500).json({ error: 'Could not save your application right now.' });
   }
 
-  sendMail({
+  await sendMail({
     subject: `New application: ${record.roleInterest} — ${record.name}`,
     text: [
       `Name: ${record.name}`, `Email: ${record.email}`, `Role: ${record.roleInterest}`,
@@ -166,7 +166,7 @@ router.post('/careers', async (req, res) => {
     })
   }).catch((err) => console.error('[career-application] email failed:', err));
 
-  sendMail({
+  await sendMail({
     to: record.email,
     subject: 'Your application to Boatek Labs',
     text: `Hi ${record.name},\n\nThanks for applying for ${record.roleInterest}. We review every application personally and will follow up if there's a fit.\n\n— Boatek Labs`,
@@ -220,7 +220,7 @@ router.post('/collaborate', async (req, res) => {
     return res.status(500).json({ error: 'Could not save your request right now.' });
   }
 
-  sendMail({
+  await sendMail({
     subject: `New collaboration request from ${record.organization} (${record.partnershipType})`,
     text: [
       `Organization: ${record.organization}`, `Contact: ${record.contactName}`, `Email: ${record.email}`,
@@ -243,7 +243,7 @@ router.post('/collaborate', async (req, res) => {
     })
   }).catch((err) => console.error('[collaboration-request] email failed:', err));
 
-  sendMail({
+  await sendMail({
     to: record.email,
     subject: 'Your partnership proposal — Boatek Labs',
     text: `Hi ${record.contactName},\n\nThanks for proposing a partnership on behalf of ${record.organization}. We review every proposal and will follow up shortly.\n\n— Boatek Labs`,
@@ -293,7 +293,7 @@ router.post('/general', async (req, res) => {
     return res.status(500).json({ error: 'Could not save your message right now.' });
   }
 
-  sendMail({
+  await sendMail({
     subject: `New general inquiry from ${record.name}`,
     text: [`Name: ${record.name}`, `Email: ${record.email}`, '', 'Message:', record.message].join('\n'),
     html: renderEmail({
@@ -311,7 +311,7 @@ router.post('/general', async (req, res) => {
     })
   }).catch((err) => console.error('[general-inquiry] email failed:', err));
 
-  sendMail({
+  await sendMail({
     to: record.email,
     subject: 'Thanks for reaching out — Boatek Labs',
     text: `Hi ${record.name},\n\nThanks for your message. We'll get back to you soon.\n\n— Boatek Labs`,
